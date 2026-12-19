@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>쉬운 휴대폰</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="layout">
+    <!-- 왼쪽: 가벼운 체험 리모컨 -->
+    <aside class="controls" aria-label="알림 보내보기">
+      <div class="control-top-row">
+        <h1>어려운 문자만<br>쉬운 말로 바꿔요</h1>
+        <button type="button" id="btn-font" class="font-btn" aria-pressed="false">
+          <span aria-hidden="true">가+</span>
+          <span id="font-label">글자 크게</span>
+        </button>
+      </div>
+
+      <p class="lead">
+        평범한 문자는 방해하지 않고,<br>
+        <strong>어렵거나 위험할 때만</strong> 먼저 물어봅니다.
+      </p>
+
+      <div id="scenario-buttons" class="scenario-buttons">
+        <!-- JS 렌더링 -->
+      </div>
+
+      <form id="custom-form" class="custom-form">
+        <div class="sender-toggle-row" role="group" aria-label="보낸 사람 저장 여부">
+          <button type="button" id="sender-unsaved" class="sender-pill active" aria-pressed="true">저장 안 된 번호</button>
+          <button type="button" id="sender-saved" class="sender-pill" aria-pressed="false">저장된 가족·지인</button>
+        </div>
+        <label for="custom-input" class="custom-label">직접 문자 보내보기</label>
+        <div class="custom-row">
+          <input
+            type="text"
+            id="custom-input"
+            class="custom-input"
+            placeholder="예) 급전 좀 계좌로 보내줘 / 깊콘 보냈어"
+          >
+          <button type="submit" class="custom-send-btn">보내기</button>
+        </div>
+      </form>
+
+      <p class="trust-line">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        기기 안에서만 확인해요 · 문자 밖으로 안 나가요
+      </p>
+    </aside>
+
+    <!-- 오른쪽: 깔끔한 가상 스마트폰 화면 -->
+    <main class="phone-wrap" aria-label="스마트폰 화면">
+      <div class="phone">
+        <div class="notch" aria-hidden="true"></div>
+
+        <div class="screen">
+          <div class="status-bar" aria-hidden="true">
+            <span id="status-time">14:11</span>
+            <span>5G · 86%</span>
+          </div>
+
+          <!-- 화면 상단 알림 카드 (나머지 화면은 넓게 비워둠) -->
+          <section id="alert-card" class="alert-card" aria-live="polite" hidden>
+            <div class="alert-head">
+              <div class="alert-head-left">
+                <span class="alert-sender" id="alert-sender">문자 메시지</span>
+                <span id="status-pill" class="status-pill" hidden>
+                  <span id="status-icon" class="status-icon" aria-hidden="true"></span>
+                  <span id="status-text"></span>
+                </span>
+              </div>
+              <div class="alert-head-right">
+                <button type="button" id="btn-speak" class="speak-btn" aria-pressed="false" hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                  </svg>
+                  <span id="speak-label">듣기</span>
+                </button>
+                <button type="button" id="btn-close-card" class="close-btn" aria-label="알림 닫기">닫기</button>
+              </div>
+            </div>
+
+            <!-- 원본 문구 -->
+            <div id="original-view" class="alert-body">
+              <strong id="orig-title" class="alert-title"></strong>
+              <p id="orig-text" class="alert-text"></p>
+              <div id="orig-buttons" class="orig-buttons" hidden></div>
+            </div>
+
+            <!-- 쉬운 말 문구 (원본 자리에 바로 전환) -->
+            <div id="easy-view" class="alert-body" hidden>
+              <p id="easy-text" class="easy-text"></p>
+              <p id="easy-tip" class="easy-tip"></p>
+
+              <!-- 인증번호가 있을 때만 표시되는 원터치 복사 버튼 -->
+              <button type="button" id="btn-copy-code" class="copy-code-btn" hidden>
+                <span id="copy-code-label">482913 복사하기</span>
+              </button>
+            </div>
+
+            <!-- 평범한 문자일 때의 조용한 안내 (방해 금지) -->
+            <div id="quiet-bar" class="quiet-bar" hidden>
+              <span id="quiet-text">쉬운 말이라 따로 풀지 않았어요.</span>
+            </div>
+
+            <!-- 실수로 [괜찮아요] 눌렀을 때 다시 여는 작은 줄 -->
+            <div id="dismissed-bar" class="dismissed-bar" hidden>
+              <button type="button" id="btn-reopen-ask" class="reopen-link">다시 쉬운 말로 보기</button>
+            </div>
+
+            <!-- 1단계: 어려운 말·위험 신호가 있을 때만 묻는 확인 바 -->
+            <div id="ask-bar" class="ask-bar" hidden>
+              <p class="ask-question">쉬운 말로 풀어드릴까요?</p>
+              <div class="ask-buttons">
+                <button type="button" id="btn-yes" class="btn-yes">네, 풀어주세요</button>
+                <button type="button" id="btn-no" class="btn-no">괜찮아요</button>
+              </div>
+            </div>
+
+            <!-- 1.5단계: 인증번호 등 맥락 확인 (딱 1줄 질문) -->
+            <div id="context-bar" class="context-bar" hidden>
+              <p id="context-question" class="ask-question">방금 은행이나 화면에서 직접 누르셨나요?</p>
+              <div class="ask-buttons">
+                <button type="button" id="btn-ctx-yes" class="btn-yes">네, 눌렀어요</button>
+                <button type="button" id="btn-ctx-no" class="btn-danger-outline">아니요</button>
+              </div>
+            </div>
+
+            <!-- 2단계: 바뀐 뒤의 간단한 하단 버튼 2개 -->
+            <div id="easy-actions" class="easy-actions" hidden>
+              <button type="button" id="btn-toggle-orig" class="link-action">원래 글 보기</button>
+              <button type="button" id="btn-open-family" class="link-action warm">가족에게 물어보기</button>
+            </div>
+
+            <!-- 실수 방지 멈춤 안내 -->
+            <div id="guard-bar" class="guard-bar" hidden>
+              <p id="guard-text" class="guard-text"></p>
+              <div class="ask-buttons">
+                <button type="button" id="btn-guard-close" class="btn-yes">안전하게 닫기</button>
+                <button type="button" id="btn-guard-family" class="btn-no">가족에게 묻기</button>
+              </div>
+            </div>
+
+            <!-- 가족에게 바로 물어보기 (문자 내용 없이 간단하게) -->
+            <div id="family-bar" class="family-bar" hidden>
+              <p class="ask-question warm">누구에게 물어볼까요?</p>
+              <div id="family-buttons" class="family-grid">
+                <!-- JS 렌더링 -->
+              </div>
+              <p id="helpline-note" class="helpline-note" hidden></p>
+            </div>
+
+            <!-- 전송 완료 짧은 안내 -->
+            <div id="sent-bar" class="sent-bar" hidden>
+              <p id="sent-text" class="sent-text"></p>
+            </div>
+          </section>
+
+          <!-- 평소 스마트폰 바탕 화면 -->
+          <div class="home-bg">
+            <div class="clock-block">
+              <div id="big-clock" class="clock">14:11</div>
+              <div class="date">12월 19일 토요일</div>
+            </div>
+
+            <div class="app-row" aria-hidden="true">
+              <div class="app-item"><span class="dot-icon green">☎</span>전화</div>
+              <div class="app-item"><span class="dot-icon blue">✉</span>문자</div>
+              <div class="app-item"><span class="dot-icon amber">▣</span>사진</div>
+              <div class="app-item"><span class="dot-icon gray">⚙</span>설정</div>
+            </div>
+
+            <p id="idle-note" class="idle-note" hidden>
+              어려운 문자가 오면 먼저 여쭤볼게요.
+            </p>
+          </div>
+
+          <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <div class="home-bar" aria-hidden="true"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
